@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="A private, offline calculator for agent token costs.">
+  <title>Agent Cost Calculator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f6f8; color: #192331; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 880px; margin: 64px auto; padding: 0 24px; }
+    .eyebrow { color: #356750; font-size: 12px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { font-size: clamp(28px, 5vw, 40px); letter-spacing: -.045em; line-height: 1.15; margin: 12px 0; }
+    .intro, .note, footer { color: #596575; }
+    .intro { margin-bottom: 30px; }
+    .card { background: white; border: 1px solid #dde2e8; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 28px #19233106; }
+    form { padding: 28px; }
+    .grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 20px 16px; align-items: end; }
+    .column { color: #596575; font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; }
+    label { display: block; font-size: 14px; font-weight: 650; }
+    label small { display: block; color: #687484; font-size: 12px; font-weight: 400; }
+    input { width: 100%; min-width: 0; margin-top: 6px; padding: 11px 12px; border: 1px solid #bbc4cf; border-radius: 8px; background: #fff; color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
+    input:focus-visible { outline: 3px solid #a4d5bb; outline-offset: 2px; border-color: #356750; }
+    input[aria-invalid="true"] { border-color: #b33c35; }
+    .note { font-size: 13px; margin: 22px 0 0; }
+    #error { color: #a02e28; font-size: 13px; margin: 12px 0 0; }
+    #error:empty { display: none; }
+    .results { background: #f0f7f3; border-top: 1px solid #dce8e1; padding: 26px 28px; }
+    .total { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .total span { font-weight: 650; }
+    #total { font-size: clamp(26px, 4vw, 36px); font-weight: 750; letter-spacing: -.035em; overflow-wrap: anywhere; }
+    dl { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid #cfdfd5; }
+    dl div { display: flex; justify-content: space-between; gap: 16px; margin: 6px 0; font-size: 14px; }
+    dt { color: #475b50; }
+    dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    footer { margin-top: 20px; font-size: 12px; text-align: center; }
+    @media (max-width: 540px) {
+      main { margin: 32px auto; padding: 0 16px; }
+      form, .results { padding: 20px; }
+      .grid { grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+      .column { display: none; }
+      .row-label { grid-column: 1 / -1; margin-top: 8px; }
+      .total { align-items: start; flex-direction: column; gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">Know your spend</div>
+    <h1>Agent Cost Calculator</h1>
+    <p class="intro">From tokens to dollars. Estimate a run, without the guesswork.</p>
+    <section class="card" aria-label="Token cost calculator">
+      <form id="calculator" novalidate>
+        <div class="grid">
+          <span class="column">Token type</span><span class="column">Token count</span><span class="column">USD / 1M tokens</span>
+          <div class="row-label"><strong>Input</strong><div class="note" style="margin:0">Including cached tokens</div></div>
+          <label for="inputTokens"><small>Total input tokens</small><input id="inputTokens" type="number" min="0" step="1" value="100000" required aria-describedby="convention error"></label>
+          <label for="inputPrice"><small>Input price ($ / 1M)</small><input id="inputPrice" type="number" min="0" step="any" value="3" required aria-describedby="error"></label>
+          <div class="row-label"><strong>Output</strong></div>
+          <label for="outputTokens"><small>Output tokens</small><input id="outputTokens" type="number" min="0" step="1" value="20000" required aria-describedby="error"></label>
+          <label for="outputPrice"><small>Output price ($ / 1M)</small><input id="outputPrice" type="number" min="0" step="any" value="15" required aria-describedby="error"></label>
+          <div class="row-label"><strong>Cache</strong></div>
+          <label for="cachedTokens"><small>Cached input tokens</small><input id="cachedTokens" type="number" min="0" step="1" value="25000" required aria-describedby="convention error"></label>
+          <label for="cachePrice"><small>Cache price ($ / 1M)</small><input id="cachePrice" type="number" min="0" step="any" value="0.3" required aria-describedby="error"></label>
+        </div>
+        <p id="convention" class="note">Cached tokens are part of total input, not extra tokens. They use the cache price instead of the input price. Prices are illustrative, not live rates.</p>
+        <p id="error" role="alert"></p>
+      </form>
+      <section class="results" aria-label="Cost breakdown" aria-live="polite" aria-atomic="true">
+        <div class="total"><span>Estimated total</span><output id="total" form="calculator">—</output></div>
+        <dl>
+          <div><dt>Uncached input</dt><dd id="inputCost">—</dd></div>
+          <div><dt>Output</dt><dd id="outputCost">—</dd></div>
+          <div><dt>Cached input</dt><dd id="cacheCost">—</dd></div>
+        </dl>
+      </section>
+    </section>
+    <footer>USD · Runs entirely in your browser · No data leaves this page</footer>
+    <noscript><p>Enable JavaScript to calculate costs.</p></noscript>
+  </main>
+  <script id="cost-math">
+    function calculateCost({ inputTokens, outputTokens, cachedTokens, inputPrice, outputPrice, cachePrice }) {
+      const tokens = [inputTokens, outputTokens, cachedTokens];
+      const prices = [inputPrice, outputPrice, cachePrice];
+      if (!tokens.every(n => Number.isSafeInteger(n) && n >= 0))
+        throw new RangeError("Token counts must be non-negative safe whole numbers.");
+      if (!prices.every(n => Number.isFinite(n) && n >= 0))
+        throw new RangeError("Prices must be finite, non-negative numbers.");
+      if (cachedTokens > inputTokens)
+        throw new RangeError("Cached tokens cannot exceed total input tokens.");
+      const inputCost = ((inputTokens - cachedTokens) / 1e6) * inputPrice;
+      const outputCost = (outputTokens / 1e6) * outputPrice;
+      const cacheCost = (cachedTokens / 1e6) * cachePrice;
+      const total = inputCost + outputCost + cacheCost;
+      if (!Number.isFinite(total)) throw new RangeError("Cost is too large. Reduce the counts or prices.");
+      return { inputCost, outputCost, cacheCost, total };
+    }
+  </script>
+  <script>
+    const form = document.querySelector("form");
+    const fields = [...form.querySelectorAll("input")];
+    const error = document.getElementById("error");
+    const money = new Intl.NumberFormat("en-US", {
+      style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 8
+    });
+    const resultIds = ["inputCost", "outputCost", "cacheCost", "total"];
+    function update() {
+      fields.forEach(field => field.removeAttribute("aria-invalid"));
+      try {
+        const invalid = fields.filter(field => !field.validity.valid);
+        invalid.forEach(field => field.setAttribute("aria-invalid", "true"));
+        if (invalid.length) throw new RangeError("Enter a non-negative number in every field; token counts must be whole numbers.");
+        const values = Object.fromEntries(fields.map(field => [field.id, field.valueAsNumber]));
+        if (values.cachedTokens > values.inputTokens)
+          document.getElementById("cachedTokens").setAttribute("aria-invalid", "true");
+        const result = calculateCost(values);
+        resultIds.forEach(id => document.getElementById(id).textContent = money.format(result[id]));
+        error.textContent = "";
+      } catch (problem) {
+        error.textContent = problem.message;
+        resultIds.forEach(id => document.getElementById(id).textContent = "—");
+      }
+    }
+    form.addEventListener("input", update);
+    form.addEventListener("submit", event => event.preventDefault());
+    update();
+  </script>
+</body>
+</html>
